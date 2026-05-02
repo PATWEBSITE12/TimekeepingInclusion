@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HR Payroll Dashboard</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #d6e8fa; min-height: 100vh; }
+:root {
+  --blue-50: #E6F1FB; --blue-100: #B5D4F4; --blue-200: #85B7EB;
+  --blue-400: #378ADD; --blue-600: #185FA5; --blue-800: #0C447C;
+  --sidebar: #1a5fa8; --btn: #1a5fa8; --btn-h: #0f4a87;
+  --border: #cfdce9; --bg: #ffffff; --bg2: #f3f7fc;
+  --text: #1a2332; --text2: #5a6a7e;
+  --green: #1a7a47; --green-h: #136038;
+  --r-md: 8px; --r-lg: 12px;
+}
+.screen { display: none; }
+.screen.active { display: flex; }
+
+/* LOGIN */
+#login-screen {
+  min-height: 100vh; width: 100%;
+  flex-direction: column; align-items: center; justify-content: center;
+  background: linear-gradient(145deg, #c3ddff 0%, #e4f0ff 55%, #cce5ff 100%);
+  padding: 2rem;
+}
+.login-card {
+  background: #fff; border-radius: var(--r-lg); border: 0.5px solid var(--border);
+  padding: 2.6rem 2.4rem; width: 100%; max-width: 400px;
+  box-shadow: 0 6px 30px rgba(24,95,165,.10);
+}
+.login-logo { display: flex; align-items: center; gap: 10px; margin-bottom: 1.8rem; justify-content: center; }
+.login-logo-icon { width: 40px; height: 40px; background: var(--btn); border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+.login-logo-icon svg { width: 22px; height: 22px; fill: white; }
+.login-logo-text { font-size: 17px; font-weight: 700; color: var(--blue-800); }
+.login-card h2 { font-size: 21px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+.login-card p { font-size: 13px; color: var(--text2); margin-bottom: 1.6rem; }
+.fg { margin-bottom: 1rem; }
+.fg label { display: block; font-size: 10.5px; font-weight: 700; color: var(--text2); margin-bottom: 5px; letter-spacing: .5px; text-transform: uppercase; }
+.fg input, .fg select {
+  width: 100%; padding: 9px 12px; border: 0.5px solid var(--border);
+  border-radius: var(--r-md); font-size: 14px; background: var(--bg);
+  color: var(--text); outline: none; transition: border-color .15s, box-shadow .15s;
+}
+.fg input:focus, .fg select:focus { border-color: var(--blue-400); box-shadow: 0 0 0 3px rgba(55,138,221,.11); }
+.login-btn {
+  width: 100%; padding: 11px; background: var(--btn); color: white;
+  border: none; border-radius: var(--r-md); font-size: 14px; font-weight: 700;
+  cursor: pointer; transition: background .15s; margin-top: 6px;
+}
+.login-btn:hover { background: var(--btn-h); }
+.login-err { font-size: 12px; color: #c0392b; margin-top: 6px; min-height: 16px; text-align: center; }
+
+/* DASHBOARD LAYOUT */
+#dashboard-screen { flex-direction: row; min-height: 100vh; width: 100%; }
+
+/* SIDEBAR */
+.sidebar {
+  width: 215px; background: var(--sidebar); color: white;
+  flex-shrink: 0; display: flex; flex-direction: column;
+  position: fixed; top: 0; left: 0; height: 100vh; z-index: 20;
+}
+.sidebar-head { padding: 1.4rem 1.3rem 1.1rem; border-bottom: 0.5px solid rgba(255,255,255,.12); }
+.sidebar-logo { display: flex; align-items: center; gap: 9px; }
+.sidebar-logo-icon { width: 30px; height: 30px; background: rgba(255,255,255,.18); border-radius: 7px; display: flex; align-items: center; justify-content: center; }
+.sidebar-logo-icon svg { width: 17px; height: 17px; fill: white; }
+.s-title { font-size: 14px; font-weight: 700; }
+.s-sub { font-size: 10.5px; opacity: .55; margin-top: 3px; }
+.sidebar-nav { padding: .7rem 0; flex: 1; }
+.nav-label { font-size: 9.5px; letter-spacing: .8px; text-transform: uppercase; opacity: .4; padding: .6rem 1.3rem .2rem; }
+.nav-item {
+  padding: 10px 1.3rem; font-size: 13px; cursor: pointer;
+  display: flex; align-items: center; gap: 9px;
+  opacity: .72; transition: background .12s, opacity .12s;
+}
+.nav-item:hover { background: rgba(255,255,255,.1); opacity: 1; }
+.nav-item.active { background: rgba(255,255,255,.17); opacity: 1; border-left: 3px solid rgba(255,255,255,.85); }
+.nav-item svg { width: 16px; height: 16px; fill: white; flex-shrink: 0; }
+.sidebar-foot { padding: 1rem 1.3rem; border-top: 0.5px solid rgba(255,255,255,.12); }
+.user-badge { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; }
+.user-avatar { width: 32px; height: 32px; border-radius: 50%; background: rgba(255,255,255,.2); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+.u-name { font-size: 12px; font-weight: 600; }
+.u-role { font-size: 10px; opacity: .55; }
+.logout-btn { font-size: 12px; opacity: .6; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: opacity .12s; }
+.logout-btn:hover { opacity: 1; }
+.logout-btn svg { fill: white; width: 14px; height: 14px; }
+
+/* MAIN */
+.main-area { flex: 1; display: flex; flex-direction: column; margin-left: 215px; min-height: 100vh; }
+.topbar {
+  background: white; border-bottom: 0.5px solid var(--border);
+  padding: .85rem 1.6rem; display: flex; align-items: center; gap: .8rem;
+  position: sticky; top: 0; z-index: 10;
+  box-shadow: 0 1px 8px rgba(24,95,165,.07);
+}
+.topbar-title { font-size: 15px; font-weight: 700; color: var(--blue-800); }
+
+/* CONTENT */
+.content { flex: 1; padding: 1.4rem 1.6rem; display: flex; flex-direction: column; gap: 1.2rem; }
+
+/* STAT CARDS */
+.stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px,1fr)); gap: 10px; }
+.stat-card { background: white; border: 0.5px solid var(--border); border-radius: var(--r-md); padding: 1rem 1.1rem; }
+.stat-card .sl { font-size: 10px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: .4px; margin-bottom: 6px; }
+.stat-card .sv { font-size: 24px; font-weight: 700; color: var(--blue-800); line-height: 1; }
+.stat-card .ss { font-size: 10px; color: var(--text2); margin-top: 4px; }
+
+/* CHART CARD */
+.chart-card { background: white; border: 0.5px solid var(--border); border-radius: var(--r-lg); padding: 1.3rem 1.4rem; }
+.chart-card h3 { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 1.2rem; }
+.chart-wrap { display: flex; flex-direction: column; gap: 8px; }
+.bar-row { display: flex; align-items: center; gap: 10px; }
+.bar-label { font-size: 11px; font-weight: 600; color: var(--text2); min-width: 82px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar-track { flex: 1; height: 24px; background: var(--bg2); border-radius: 5px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 5px; display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; transition: width .5s ease; min-width: 0; }
+.bar-fill span { font-size: 10.5px; font-weight: 700; color: white; white-space: nowrap; }
+.bar-count { font-size: 11px; font-weight: 700; min-width: 26px; text-align: right; }
+.empty-chart { font-size: 13px; color: var(--text2); text-align: center; padding: 2.5rem; }
+
+/* SECTION / FORM CARDS */
+.section-card { background: white; border: 0.5px solid var(--border); border-radius: var(--r-md); padding: 1.2rem 1.3rem; }
+.section-card h3 { font-size: 12px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: .4px; margin-bottom: 1rem; }
+.form-top { display: grid; grid-template-columns: 2fr 1.2fr 1.2fr; gap: 10px; margin-bottom: 10px; }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px,1fr)); gap: 10px; }
+.form-grid .fg { margin-bottom: 0; }
+.form-grid .fg input[readonly] { background: var(--blue-50); color: var(--blue-800); font-weight: 700; border-color: var(--blue-100); }
+.span-full { grid-column: 1 / -1; }
+.form-footer { display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px; }
+.btn-sm { padding: 8px 18px; font-size: 12px; font-weight: 700; border-radius: var(--r-md); cursor: pointer; border: none; transition: background .12s; }
+.btn-sm.pri { background: var(--btn); color: white; }
+.btn-sm.pri:hover { background: var(--btn-h); }
+.btn-sm.sec { background: var(--bg2); color: var(--text2); border: 0.5px solid var(--border); }
+.btn-sm.sec:hover { background: #e4edf6; }
+
+/* TABLE */
+.table-card { background: white; border: 0.5px solid var(--border); border-radius: var(--r-lg); overflow: hidden; }
+.table-head { display: flex; align-items: center; gap: 10px; padding: 1rem 1.3rem .7rem; }
+.table-head h3 { font-size: 12px; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: .4px; flex: 1; }
+.badge { font-size: 11px; background: var(--blue-50); color: var(--blue-800); padding: 2px 9px; border-radius: 12px; font-weight: 700; border: 0.5px solid var(--blue-100); }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 11.5px; min-width: 960px; }
+thead tr { background: var(--blue-50); }
+thead th { padding: 8px 10px; text-align: left; font-size: 9.5px; font-weight: 700; color: var(--blue-800); letter-spacing: .4px; text-transform: uppercase; white-space: nowrap; border-bottom: 0.5px solid var(--blue-100); }
+tbody tr { border-bottom: 0.5px solid var(--border); transition: background .1s; }
+tbody tr:nth-child(even) { background: #f6f9fd; }
+tbody tr:hover { background: var(--blue-50); }
+tbody td { padding: 7px 10px; color: var(--text); white-space: nowrap; }
+.total-cell { font-weight: 700; color: var(--blue-800); }
+.aff-badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 700; background: var(--blue-50); color: var(--blue-800); border: 0.5px solid var(--blue-100); }
+.del-btn { background: none; border: none; cursor: pointer; color: var(--text2); font-size: 13px; padding: 3px 6px; border-radius: 4px; transition: all .12s; }
+.del-btn:hover { background: #fdecea; color: #c0392b; }
+.empty-row td { text-align: center; color: var(--text2); padding: 2rem; font-size: 13px; }
+
+/* REPORT FILTERS */
+.report-filters {
+  background: white; border: 0.5px solid var(--border); border-radius: var(--r-md);
+  padding: 1.2rem 1.3rem; display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap;
+}
+.rf { display: flex; flex-direction: column; gap: 5px; }
+.rf label { font-size: 10.5px; font-weight: 700; color: var(--text2); letter-spacing: .4px; text-transform: uppercase; }
+.rf input[type=date], .rf select {
+  font-size: 13px; padding: 8px 11px; border: 0.5px solid var(--border);
+  border-radius: var(--r-md); background: var(--bg); color: var(--text); outline: none;
+}
+.rf input[type=date]:focus, .rf select:focus { border-color: var(--blue-400); }
+.rf-btns { display: flex; gap: 8px; align-items: flex-end; }
+.rpt-btn { padding: 9px 16px; font-size: 12px; font-weight: 700; border: none; border-radius: var(--r-md); cursor: pointer; transition: background .12s; }
+.rpt-btn.pri { background: var(--btn); color: white; }
+.rpt-btn.pri:hover { background: var(--btn-h); }
+.rpt-btn.grn { background: var(--green); color: white; }
+.rpt-btn.grn:hover { background: var(--green-h); }
+
+/* TOAST */
+.toast {
+  position: fixed; bottom: 24px; right: 24px; background: var(--blue-800); color: white;
+  padding: 10px 18px; border-radius: var(--r-md); font-size: 13px; font-weight: 500;
+  z-index: 9999; opacity: 0; transform: translateY(8px);
+  transition: opacity .2s, transform .2s; pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen" class="screen active">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="login-logo-icon">
+        <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+      </div>
+      <span class="login-logo-text">HR Payroll Dashboard</span>
+    </div>
+    <h2>Welcome back</h2>
+    <p>Sign in to access the admin portal</p>
+    <div class="fg"><label>Username</label><input type="text" id="uname" placeholder="Enter username" autocomplete="username" /></div>
+    <div class="fg"><label>Password</label><input type="password" id="pword" placeholder="Enter password" autocomplete="current-password" /></div>
+    <div class="login-err" id="login-err"></div>
+    <button class="login-btn" onclick="doLogin()">Sign In</button>
+  </div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard-screen" class="screen">
+  <div class="sidebar">
+    <div class="sidebar-head">
+      <div class="sidebar-logo">
+        <div class="sidebar-logo-icon"><svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg></div>
+        <span class="s-title">HR Payroll</span>
+      </div>
+      <div class="s-sub">Admin Portal</div>
+    </div>
+    <div class="sidebar-nav">
+      <div class="nav-label">Navigation</div>
+      <div class="nav-item active" id="nav-home" onclick="setNav('home')">
+        <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>Dashboard
+      </div>
+      <div class="nav-item" id="nav-inclusion" onclick="setNav('inclusion')">
+        <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 3c1.93 0 3.5 1.57 3.5 3.5S13.93 13 12 13s-3.5-1.57-3.5-3.5S10.07 6 12 6zm7 13H5v-.23c0-.62.28-1.2.76-1.58C7.47 15.82 9.64 15 12 15s4.53.82 6.24 2.19c.48.38.76.97.76 1.58V19z"/></svg>Payroll Inclusion
+      </div>
+      <div class="nav-item" id="nav-report" onclick="setNav('report')">
+        <svg viewBox="0 0 24 24"><path d="M9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4zm2.5 2.1h-15V5h15v14.1zm0-16.1h-15c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h15c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg>Reports
+      </div>
+    </div>
+    <div class="sidebar-foot">
+      <div class="user-badge">
+        <div class="user-avatar">AD</div>
+        <div><div class="u-name">Admin</div><div class="u-role">Administrator</div></div>
+      </div>
+      <div class="logout-btn" onclick="doLogout()">
+        <svg viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>Sign Out
+      </div>
+    </div>
+  </div>
+
+  <div class="main-area">
+    <div class="topbar">
+      <div class="topbar-title" id="topbar-title">Dashboard</div>
+    </div>
+
+    <!-- TAB: DASHBOARD -->
+    <div class="content" id="content-home">
+      <div class="stat-row" id="stat-row">
+        <div class="stat-card"><div class="sl">Total Records</div><div class="sv">0</div><div class="ss">all affiliates</div></div>
+        <div class="stat-card"><div class="sl">Total Hours</div><div class="sv">0</div><div class="ss">computed</div></div>
+        <div class="stat-card"><div class="sl">Total Overtime</div><div class="sv">0</div><div class="ss">all OT types</div></div>
+        <div class="stat-card"><div class="sl">Active Affiliates</div><div class="sv">0</div><div class="ss">with records</div></div>
+      </div>
+      <div class="chart-card">
+        <h3>Payroll Inclusion Records per Affiliate</h3>
+        <div id="aff-chart"><div class="empty-chart">No records yet. Go to Payroll Inclusion to add employee data.</div></div>
+      </div>
+    </div>
+
+    <!-- TAB: PAYROLL INCLUSION -->
+    <div class="content" id="content-inclusion" style="display:none;">
+      <div class="section-card">
+        <h3>Add Employee Record</h3>
+        <div class="form-top">
+          <div class="fg"><label>Employee Name</label><input type="text" id="f-name" placeholder="Full name" /></div>
+          <div class="fg"><label>Date of Inclusion</label><input type="date" id="f-date" /></div>
+          <div class="fg"><label>Affiliate</label><select id="f-aff"><option value="">Select affiliate...</option></select></div>
+        </div>
+        <div class="form-grid">
+          <div class="fg"><label>Reg Hrs</label><input type="number" id="f-rh" min="0" step="0.5" placeholder="0" oninput="computeTotal()" /></div>
+          <div class="fg"><label>Reg OT</label><input type="number" id="f-ro" min="0" step="0.5" placeholder="0" oninput="computeTotal()" /></div>
+          <div class="fg"><label>NP Hrs</label><input type="number" id="f-np" min="0" step="0.5" placeholder="0" oninput="computeTotal()" /></div>
+          <div class="fg"><label>RD Basic</label><input type="number" id="f-rdb" min="0" step="0.5" placeholder="0" oninput="computeTotal()" /></div>
+          <div class="fg"><label>RD OT</label><input type="number" id="f-rdo" min="0" step="0.5" placeholder="0" oninput="computeTotal()" /></div>
+          <div class="fg"><label>LH Basic</label><input type="number" id="f-lhb" min="0" step="0.5" placeholder="0" oninput="computeTotal()" /></div>
+          <div class="fg"><label>LH OT</label><input type="number" id="f-lho" min="0" step="0.5" placeholder="0" oninput="computeTotal()" /></div>
+          <div class="fg"><label>SH Basic</label><input type="number" id="f-shb" min="0" step="0.5" placeholder="0" oninput="computeTotal()" /></div>
+          <div class="fg"><label>SH OT</label><input type="number" id="f-sho" min="0" step="0.5" placeholder="0" oninput="computeTotal()" /></div>
+          <div class="fg"><label>Total Hours (auto)</label><input type="text" id="f-total" readonly value="0" /></div>
+          <div class="fg span-full"><label>Reason of Inclusion</label><input type="text" id="f-reason" placeholder="Enter reason..." /></div>
+        </div>
+        <div class="form-footer">
+          <button class="btn-sm sec" onclick="clearForm()">Clear</button>
+          <button class="btn-sm pri" onclick="addRecord()">+ Add Record</button>
+        </div>
+      </div>
+
+      <div class="table-card">
+        <div class="table-head">
+          <h3>All Records</h3>
+          <span class="badge" id="rec-count">0</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>#</th><th>Name</th><th>Date</th><th>Affiliate</th>
+              <th>Reg Hrs</th><th>Reg OT</th><th>NP Hrs</th>
+              <th>RD Basic</th><th>RD OT</th><th>LH Basic</th><th>LH OT</th>
+              <th>SH Basic</th><th>SH OT</th><th>Total Hrs</th><th>Reason</th><th></th>
+            </tr></thead>
+            <tbody id="rec-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: REPORTS -->
+    <div class="content" id="content-report" style="display:none;">
+      <div class="report-filters">
+        <div class="rf"><label>Covering Date From</label><input type="date" id="rpt-from" /></div>
+        <div class="rf"><label>Covering Date To</label><input type="date" id="rpt-to" /></div>
+        <div class="rf">
+          <label>Affiliate</label>
+          <select id="rpt-aff"><option value="">All Affiliates</option></select>
+        </div>
+        <div class="rf-btns">
+          <button class="rpt-btn pri" onclick="generateReport()">&#9654; Generate Report</button>
+          <button class="rpt-btn grn" onclick="exportReport()">&#8659; Export to Excel</button>
+        </div>
+      </div>
+
+      <div class="stat-row" id="rpt-stats"></div>
+
+      <div class="table-card">
+        <div class="table-head">
+          <h3>Report Results</h3>
+          <span class="badge" id="rpt-count">—</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr>
+              <th>#</th><th>Name</th><th>Date</th><th>Affiliate</th>
+              <th>Reg Hrs</th><th>Reg OT</th><th>NP Hrs</th>
+              <th>RD Basic</th><th>RD OT</th><th>LH Basic</th><th>LH OT</th>
+              <th>SH Basic</th><th>SH OT</th><th>Total Hrs</th><th>Reason</th>
+            </tr></thead>
+            <tbody id="rpt-tbody">
+              <tr class="empty-row"><td colspan="15">Use the filters above and click Generate Report.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const AFFILIATES = ['PSC','PHI','MAAYO','THAM','SAN LUCAS','AC','MC123','CSI','RDC','PSI','ABC','CSPIC','SKILLS','PSEFI','TRIDENT','PTMSI','AMICI'];
+const BAR_COLORS = ['#378ADD','#2ea8c4','#2db87a','#e08b2a','#d0435a','#8b5cf6','#c4742a','#1aa878','#e05252','#5b8dd9','#53b8a4','#d4823f','#9e6cd6','#3aa85f','#c25c8e','#4a9fe0','#e0a030'];
+
+let records = JSON.parse(localStorage.getItem('hr_records') || '[]');
+
+function fmt(v) { const n = parseFloat(v); return isNaN(n) ? '0' : (n % 1 === 0 ? n.toString() : n.toFixed(2)); }
+function save() { localStorage.setItem('hr_records', JSON.stringify(records)); }
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+/* LOGIN */
+function doLogin() {
+  const u = document.getElementById('uname').value.trim();
+  const p = document.getElementById('pword').value.trim();
+  if (u === 'admin' && p === 'primary.com') {
+    document.getElementById('login-err').textContent = '';
+    document.getElementById('login-screen').classList.remove('active');
+    document.getElementById('dashboard-screen').classList.add('active');
+    initDashboard();
+  } else {
+    document.getElementById('login-err').textContent = 'Invalid username or password.';
+    document.getElementById('pword').value = '';
+  }
+}
+function doLogout() {
+  document.getElementById('dashboard-screen').classList.remove('active');
+  document.getElementById('login-screen').classList.add('active');
+  document.getElementById('uname').value = ''; document.getElementById('pword').value = '';
+}
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && document.getElementById('login-screen').classList.contains('active')) doLogin(); });
+
+/* INIT */
+function initDashboard() {
+  const faff = document.getElementById('f-aff');
+  const raff = document.getElementById('rpt-aff');
+  faff.innerHTML = '<option value="">Select affiliate...</option>';
+  raff.innerHTML = '<option value="">All Affiliates</option>';
+  AFFILIATES.forEach(a => {
+    [faff, raff].forEach((sel, i) => {
+      const o = document.createElement('option'); o.value = a; o.textContent = a; sel.appendChild(o);
+    });
+  });
+  renderHome();
+  renderInclusion();
+}
+
+/* NAV */
+const TABS = ['home','inclusion','report'];
+const TITLES = { home: 'Dashboard', inclusion: 'Payroll Inclusion', report: 'Reports' };
+function setNav(tab) {
+  TABS.forEach(t => {
+    document.getElementById('nav-' + t).classList.remove('active');
+    document.getElementById('content-' + t).style.display = 'none';
+  });
+  document.getElementById('nav-' + tab).classList.add('active');
+  document.getElementById('content-' + tab).style.display = 'flex';
+  document.getElementById('topbar-title').textContent = TITLES[tab];
+  if (tab === 'home') renderHome();
+}
+
+/* DASHBOARD */
+function renderHome() {
+  const totalHrs = records.reduce((s,r) => s + (r.total||0), 0);
+  const totalOT  = records.reduce((s,r) => s + (r.ro||0)+(r.rdo||0)+(r.lho||0)+(r.sho||0), 0);
+  const affSet   = new Set(records.map(r => r.aff));
+
+  document.getElementById('stat-row').innerHTML = `
+    <div class="stat-card"><div class="sl">Total Records</div><div class="sv">${records.length}</div><div class="ss">all affiliates</div></div>
+    <div class="stat-card"><div class="sl">Total Hours</div><div class="sv">${fmt(totalHrs)}</div><div class="ss">computed</div></div>
+    <div class="stat-card"><div class="sl">Total Overtime</div><div class="sv">${fmt(totalOT)}</div><div class="ss">all OT types</div></div>
+    <div class="stat-card"><div class="sl">Active Affiliates</div><div class="sv">${affSet.size}</div><div class="ss">with records</div></div>
+  `;
+
+  const chart = document.getElementById('aff-chart');
+  if (!records.length) {
+    chart.innerHTML = '<div class="empty-chart">No records yet. Go to Payroll Inclusion to add employee data.</div>';
+    return;
+  }
+
+  const counts = {};
+  AFFILIATES.forEach(a => counts[a] = 0);
+  records.forEach(r => { if (counts[r.aff] !== undefined) counts[r.aff]++; });
+  const max = Math.max(...Object.values(counts), 1);
+  const sorted = AFFILIATES.map(a => ({ a, c: counts[a] })).sort((x,y) => y.c - x.c);
+
+  chart.innerHTML = '<div class="chart-wrap">' +
+    sorted.map((item, i) => {
+      const pct = (item.c / max) * 100;
+      const color = item.c > 0 ? BAR_COLORS[AFFILIATES.indexOf(item.a) % BAR_COLORS.length] : '#d0dce9';
+      const width = item.c > 0 ? Math.max(pct, 3) : 0;
+      return `<div class="bar-row">
+        <div class="bar-label" title="${item.a}">${item.a}</div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:${width}%;background:${color};">
+            ${item.c > 0 ? `<span>${item.c}</span>` : ''}
+          </div>
+        </div>
+        <div class="bar-count" style="color:${item.c>0?'var(--blue-800)':'var(--text2)'}">${item.c}</div>
+      </div>`;
+    }).join('') +
+  '</div>';
+}
+
+/* PAYROLL INCLUSION */
+function computeTotal() {
+  const ids = ['f-rh','f-ro','f-np','f-rdb','f-rdo','f-lhb','f-lho','f-shb','f-sho'];
+  const t = ids.reduce((s,id) => s + (parseFloat(document.getElementById(id).value)||0), 0);
+  document.getElementById('f-total').value = fmt(t);
+}
+
+function addRecord() {
+  const name = document.getElementById('f-name').value.trim();
+  const date = document.getElementById('f-date').value;
+  const aff  = document.getElementById('f-aff').value;
+  if (!name) { alert('Please enter an Employee Name.'); return; }
+  if (!date) { alert('Please select a Date of Inclusion.'); return; }
+  if (!aff)  { alert('Please select an Affiliate.'); return; }
+  const g = id => parseFloat(document.getElementById(id).value)||0;
+  const rh=g('f-rh'),ro=g('f-ro'),np=g('f-np'),rdb=g('f-rdb'),rdo=g('f-rdo'),lhb=g('f-lhb'),lho=g('f-lho'),shb=g('f-shb'),sho=g('f-sho');
+  records.push({ id: Date.now(), name, date, aff, rh, ro, np, rdb, rdo, lhb, lho, shb, sho, total: rh+ro+np+rdb+rdo+lhb+lho+shb+sho, reason: document.getElementById('f-reason').value.trim() });
+  save(); clearForm(); renderInclusion(); toast('Record added successfully');
+}
+
+function clearForm() {
+  ['f-name','f-rh','f-ro','f-np','f-rdb','f-rdo','f-lhb','f-lho','f-shb','f-sho','f-reason'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-date').value = ''; document.getElementById('f-aff').value = ''; document.getElementById('f-total').value = '0';
+}
+
+function delRecord(id) {
+  if (!confirm('Delete this record?')) return;
+  records = records.filter(r => r.id !== id);
+  save(); renderInclusion(); toast('Record deleted');
+}
+
+function renderInclusion() {
+  renderTable(records, 'rec-tbody', false);
+  document.getElementById('rec-count').textContent = records.length;
+}
+
+function renderTable(rows, tbodyId, isReport) {
+  const tbody = document.getElementById(tbodyId);
+  tbody.innerHTML = '';
+  if (!rows.length) {
+    const msg = isReport ? 'No records match the selected filters.' : 'No records yet. Fill the form above to add employee data.';
+    tbody.innerHTML = `<tr class="empty-row"><td colspan="${isReport?15:16}">${msg}</td></tr>`;
+    return;
+  }
+  rows.forEach((r, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="color:var(--text2)">${i+1}</td>
+      <td style="font-weight:600">${r.name}</td>
+      <td>${r.date}</td>
+      <td><span class="aff-badge">${r.aff}</span></td>
+      <td>${fmt(r.rh)}</td><td>${fmt(r.ro)}</td><td>${fmt(r.np)}</td>
+      <td>${fmt(r.rdb)}</td><td>${fmt(r.rdo)}</td>
+      <td>${fmt(r.lhb)}</td><td>${fmt(r.lho)}</td>
+      <td>${fmt(r.shb)}</td><td>${fmt(r.sho)}</td>
+      <td class="total-cell">${fmt(r.total)}</td>
+      <td style="max-width:130px;overflow:hidden;text-overflow:ellipsis;color:var(--text2)">${r.reason||'—'}</td>
+      ${!isReport ? `<td><button class="del-btn" onclick="delRecord(${r.id})" title="Delete">&#10005;</button></td>` : ''}
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+/* REPORTS */
+function getFiltered() {
+  const from = document.getElementById('rpt-from').value;
+  const to   = document.getElementById('rpt-to').value;
+  const aff  = document.getElementById('rpt-aff').value;
+  return records.filter(r => {
+    if (from && r.date < from) return false;
+    if (to   && r.date > to)   return false;
+    if (aff  && r.aff !== aff) return false;
+    return true;
+  });
+}
+
+function generateReport() {
+  const filtered = getFiltered();
+  document.getElementById('rpt-count').textContent = filtered.length + ' record' + (filtered.length!==1?'s':'');
+  renderTable(filtered, 'rpt-tbody', true);
+  const totalHrs = filtered.reduce((s,r)=>s+(r.total||0),0);
+  const totalOT  = filtered.reduce((s,r)=>s+(r.ro||0)+(r.rdo||0)+(r.lho||0)+(r.sho||0),0);
+  const affSet   = new Set(filtered.map(r=>r.aff));
+  document.getElementById('rpt-stats').innerHTML = filtered.length ? `
+    <div class="stat-card"><div class="sl">Filtered Records</div><div class="sv">${filtered.length}</div><div class="ss">employees</div></div>
+    <div class="stat-card"><div class="sl">Total Hours</div><div class="sv">${fmt(totalHrs)}</div><div class="ss">all types</div></div>
+    <div class="stat-card"><div class="sl">Overtime Hours</div><div class="sv">${fmt(totalOT)}</div><div class="ss">all OT types</div></div>
+    <div class="stat-card"><div class="sl">Affiliates</div><div class="sv">${affSet.size}</div><div class="ss">in results</div></div>
+  ` : '';
+  toast('Report generated — ' + filtered.length + ' record' + (filtered.length!==1?'s':''));
+}
+
+function exportReport() {
+  const filtered = getFiltered();
+  if (!filtered.length) { alert('No records to export. Adjust the filters or click Generate Report first.'); return; }
+  const headers = ['No.','Name','Date of Inclusion','Affiliate','Reg Hrs','Reg OT','NP Hrs','RD Basic','RD OT','LH Basic','LH OT','SH Basic','SH OT','Total Hours','Reason of Inclusion'];
+  const rows = filtered.map((r,i) => [i+1,r.name,r.date,r.aff,fmt(r.rh),fmt(r.ro),fmt(r.np),fmt(r.rdb),fmt(r.rdo),fmt(r.lhb),fmt(r.lho),fmt(r.shb),fmt(r.sho),fmt(r.total),r.reason||'']);
+  const BOM = '\uFEFF';
+  const csv = BOM + [headers,...rows].map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+  const blob = new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url;
+  const from = document.getElementById('rpt-from').value||'all';
+  const to   = document.getElementById('rpt-to').value||'dates';
+  const aff  = document.getElementById('rpt-aff').value||'all';
+  a.download = `payroll_report_${aff}_${from}_to_${to}.csv`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  toast('Exported ' + filtered.length + ' records to Excel');
+}
+</script>
+</body>
+</html>
